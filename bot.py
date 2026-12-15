@@ -63,6 +63,7 @@ def send_telegram(text):
     print("Ответ Telegram:", resp.status_code, resp.text)
 
 def main():
+    send_telegram("Тест связи: радар запущен!")
     seen_ids = load_seen()
     api_host = "api." + "kufar.by"
     url = f"https://{api_host}/search-api/v2/search/rendered-paginated?cat=17010&cur=BYN&lang=ru&query=iphone&size=200&sort=lst.d"
