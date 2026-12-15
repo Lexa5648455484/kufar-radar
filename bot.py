@@ -1,7 +1,7 @@
 import json
 import os
 import time
-from curl_cffi import requests 
+from curl_cffi import requests
 
 TOKEN = "9109497380:AAEG7lrDkGsepwx_OYuTCUvd3EV-XDdT3DU"
 CHAT_ID = "6684067963"
@@ -34,8 +34,9 @@ def get_model_key(ad):
     if not model or "iphone" not in model:
         return None
 
-    old_models = ["iphone 4", "iphone 5", "iphone 6", "iphone 7", "iphone 8", "iphone se"]
-    if any(old in model for old in old_models):
+    # Оставляем только линейки начиная с iPhone 11 и новее (11, 12, 13, 14, 15, 16, 17...)
+    allowed_series = ["iphone 11", "iphone 12", "iphone 13", "iphone 14", "iphone 15", "iphone 16", "iphone 17", "iphone 18"]
+    if not any(series in model for series in allowed_series):
         return None
 
     return f"{model} {memory}".strip()
@@ -55,15 +56,13 @@ def get_description(ad_id):
 def send_telegram(text):
     tg_host = "api." + "telegram.org"
     url = f"https://{tg_host}/bot{TOKEN}/sendMessage"
-    resp = requests.post(url, json={
+    requests.post(url, json={
         "chat_id": CHAT_ID,
         "text": text,
         "parse_mode": "HTML"
     }, timeout=10)
-    print("Ответ Telegram:", resp.status_code, resp.text)
 
 def main():
-    send_telegram("Тест связи: радар запущен!")
     seen_ids = load_seen()
     api_host = "api." + "kufar.by"
     url = f"https://{api_host}/search-api/v2/search/rendered-paginated?cat=17010&cur=BYN&lang=ru&query=iphone&size=200&sort=lst.d"
@@ -72,7 +71,6 @@ def main():
     print("Статус Куфара:", resp.status_code)
 
     if resp.status_code != 200 or not resp.text.strip().startswith("{"):
-        print("Куфар не отдал JSON. Начало ответа:", resp.text[:200])
         return
 
     ads = resp.json().get("ads", [])
@@ -83,7 +81,7 @@ def main():
 
     for ad in ads:
         price = float(ad.get("price_byn", 0)) / 100
-        if price < 150:
+        if price < 50:  # Отбрасываем всё, что дешевле 50 BYN
             continue
         key = get_model_key(ad)
         if not key:
