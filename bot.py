@@ -3,8 +3,8 @@ import os
 import time
 from curl_cffi import requests
 
-TOKEN = "9109497380:AAEG7lrDkGsepwx_OYuTCUvd3EV-XDdT3DU"
-CHAT_ID = "6684067963"
+TOKEN = os.environ["TG_TOKEN"]
+CHAT_ID = os.environ["TG_CHAT_ID"]
 
 DISCOUNT_PERCENT = 0.25  # Скидка от 25% ниже рынка
 MIN_PROFIT_BYN = 100     # Минимальная выгода от 100 BYN
