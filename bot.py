@@ -6,8 +6,8 @@ import requests
 TOKEN = "9109497380:AAEG7lrDkGsepwx_OYuTCUvd3EV-XDdT3DU"
 CHAT_ID = "6684067963"
 
-DISCOUNT_PERCENT = 0.01  # Тестовая скидка 1% (потом поменяем на 0.25)
-MIN_PROFIT_BYN = 1       # Тестовая выгода 1 BYN (потом поменяем на 100)
+DISCOUNT_PERCENT = 0.01  # Тестовая скидка 1% (после проверки поменяем на 0.25)
+MIN_PROFIT_BYN = 1       # Тестовая выгода 1 BYN (после проверки поменяем на 100)
 
 SEEN_FILE = "seen_ids.json"
 
@@ -50,7 +50,8 @@ def get_model_key(ad):
 
 def get_description(ad_id):
     try:
-        url = f"https://kufar.by{ad_id}/rendered"
+        api_host = "api." + "kufar.by"
+        url = f"https://{api_host}/search-api/v2/item/{ad_id}/rendered"
         resp = requests.get(url, headers=HEADERS, timeout=10)
         if resp.status_code == 200:
             data = resp.json()
@@ -60,7 +61,8 @@ def get_description(ad_id):
     return ""
 
 def send_telegram(text):
-    url = f"https://telegram.org{TOKEN}/sendMessage"
+    tg_host = "api." + "telegram.org"
+    url = f"https://{tg_host}/bot{TOKEN}/sendMessage"
     requests.post(url, json={
         "chat_id": CHAT_ID,
         "text": text,
@@ -69,7 +71,8 @@ def send_telegram(text):
 
 def main():
     seen_ids = load_seen()
-    url = "https://kufar.by"
+    api_host = "api." + "kufar.by"
+    url = f"https://{api_host}/search-api/v2/search/rendered-paginated?cat=17010&cur=BYN&lang=ru&query=iphone&size=200&sort=lst.d"
 
     resp = requests.get(url, headers=HEADERS, timeout=15)
     print("Статус Куфара:", resp.status_code)
@@ -119,7 +122,8 @@ def main():
             if any(word in title.lower() for word in stop_words):
                 continue
 
-            link = ad.get("ad_link") or f"https://kufar.by{ad_id}"
+            site_host = "www." + "kufar.by"
+            link = ad.get("ad_link") or f"https://{site_host}/item/{ad_id}"
             desc = get_description(ad_id)
             short_desc = desc[:300] + "..." if len(desc) > 300 else desc
 
