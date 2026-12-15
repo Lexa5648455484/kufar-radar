@@ -6,8 +6,8 @@ from curl_cffi import requests
 TOKEN = "9109497380:AAEG7lrDkGsepwx_OYuTCUvd3EV-XDdT3DU"
 CHAT_ID = "6684067963"
 
-DISCOUNT_PERCENT = 0.01  # Тестовая скидка 1% (после проверки поменяем на 0.25)
-MIN_PROFIT_BYN = 1       # Тестовая выгода 1 BYN (после проверки поменяем на 100)
+DISCOUNT_PERCENT = 0.25  # Скидка от 25% ниже рынка
+MIN_PROFIT_BYN = 100     # Минимальная выгода от 100 BYN
 
 SEEN_FILE = "seen_ids.json"
 
