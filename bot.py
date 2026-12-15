@@ -1,7 +1,7 @@
 import json
 import os
 import time
-from curl_cffi import requests
+from curl_cffi import requests 
 
 TOKEN = "9109497380:AAEG7lrDkGsepwx_OYuTCUvd3EV-XDdT3DU"
 CHAT_ID = "6684067963"
