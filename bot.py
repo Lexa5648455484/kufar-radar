@@ -6,16 +6,14 @@ from curl_cffi import requests
 TOKEN = os.environ["TG_TOKEN"]
 CHAT_ID = os.environ["TG_CHAT_ID"]
 
-DISCOUNT_PERCENT = 0.45  # Ниже средней цены других продавцов по этой модели минимум на 45%
+DISCOUNT_PERCENT = 0.01  # Ниже средней цены других продавцов по этой модели минимум на 45%
 MIN_PRICE_BYN = 50       # Дороже 50 BYN
 
 SEEN_FILE = "seen_ids.json"
 
 def load_seen():
-    if os.path.exists(SEEN_FILE):
-        with open(SEEN_FILE, "r", encoding="utf-8") as f:
-            return json.load(f)
     return []
+
 
 def save_seen(seen_ids):
     with open(SEEN_FILE, "w", encoding="utf-8") as f:
