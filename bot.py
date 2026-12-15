@@ -6,8 +6,8 @@ from curl_cffi import requests
 TOKEN = os.environ["TG_TOKEN"]
 CHAT_ID = os.environ["TG_CHAT_ID"]
 
-DISCOUNT_PERCENT = 0.25  # Скидка от 25% ниже рынка
-MIN_PROFIT_BYN = 100     # Минимальная выгода от 100 BYN
+DISCOUNT_PERCENT = 0.45  # Ниже средней цены других продавцов по этой модели минимум на 45%
+MIN_PRICE_BYN = 50       # Дороже 50 BYN
 
 SEEN_FILE = "seen_ids.json"
 
@@ -24,34 +24,19 @@ def save_seen(seen_ids):
 def get_model_key(ad):
     params = ad.get("ad_parameters", [])
     model = ""
-    memory = ""
     for p in params:
         if p.get("p") == "mobile_phones_model":
-            model = str(p.get("vl", "")).lower()
-        if p.get("p") == "mobile_phones_memory":
-            memory = str(p.get("vl", "")).lower()
+            model = str(p.get("vl", "")).lower().strip()
+            break
 
     if not model or "iphone" not in model:
         return None
 
-    # Оставляем только линейки начиная с iPhone 11 и новее (11, 12, 13, 14, 15, 16, 17...)
     allowed_series = ["iphone 11", "iphone 12", "iphone 13", "iphone 14", "iphone 15", "iphone 16", "iphone 17", "iphone 18"]
     if not any(series in model for series in allowed_series):
         return None
 
-    return f"{model} {memory}".strip()
-
-def get_description(ad_id):
-    try:
-        api_host = "api." + "kufar.by"
-        url = f"https://{api_host}/search-api/v2/item/{ad_id}/rendered"
-        resp = requests.get(url, impersonate="chrome", timeout=10)
-        if resp.status_code == 200 and resp.text.strip().startswith("{"):
-            data = resp.json()
-            return data.get("result", {}).get("body", "")
-    except Exception:
-        pass
-    return ""
+    return model
 
 def send_telegram(text):
     tg_host = "api." + "telegram.org"
@@ -68,20 +53,16 @@ def main():
     url = f"https://{api_host}/search-api/v2/search/rendered-paginated?cat=17010&cur=BYN&lang=ru&query=iphone&size=200&sort=lst.d"
 
     resp = requests.get(url, impersonate="chrome", timeout=15)
-    print("Статус Куфара:", resp.status_code)
-
     if resp.status_code != 200 or not resp.text.strip().startswith("{"):
         return
 
     ads = resp.json().get("ads", [])
-    print("Найдено объявлений:", len(ads))
-
     market_prices = {}
     valid_ads = []
 
     for ad in ads:
         price = float(ad.get("price_byn", 0)) / 100
-        if price < 50:  # Отбрасываем всё, что дешевле 50 BYN
+        if price <= MIN_PRICE_BYN:
             continue
         key = get_model_key(ad)
         if not key:
@@ -97,7 +78,7 @@ def main():
             medians[key] = prices[mid] if len(prices) % 2 != 0 else (prices[mid - 1] + prices[mid]) / 2
 
     new_seen = list(seen_ids)
-    stop_words = ["куплю", "скупка", "чехол", "коробк", "на запчасти", "на разбор", "заблокирован"]
+    stop_words = ["куплю", "скупка"]
 
     for item in reversed(valid_ads):
         ad = item["ad"]
@@ -113,20 +94,19 @@ def main():
         diff = avg_price - item["price"]
         discount = diff / avg_price
 
-        if discount >= DISCOUNT_PERCENT and diff >= MIN_PROFIT_BYN:
+        if discount >= DISCOUNT_PERCENT:
             title = ad.get("subject") or item["key"].upper()
             if any(word in title.lower() for word in stop_words):
                 continue
 
             site_host = "www." + "kufar.by"
             link = ad.get("ad_link") or f"https://{site_host}/item/{ad_id}"
-            desc = get_description(ad_id)
-            short_desc = desc[:300] + "..." if len(desc) > 300 else desc
 
             msg = (
                 f"🔥 <b>{title}</b>\n"
-                f"💰 Цена: <b>{round(item['price'])} BYN</b> (Рынок: ~{round(avg_price)} BYN | Выгода: <b>{round(diff)} BYN</b>)\n"
-                f"📝 <i>{short_desc or 'Без описания'}</i>\n"
+                f"📱 Модель: <b>{item['key'].upper()}</b>\n"
+                f"💰 Цена: <b>{round(item['price'])} BYN</b> (Рынок по модели: ~{round(avg_price)} BYN)\n"
+                f"📉 Скидка: <b>{round(discount * 100)}%</b> (дешевле на <b>{round(diff)} BYN</b>)\n"
                 f"🔗 <a href='{link}'>Открыть на Куфаре</a>"
             )
             send_telegram(msg)
