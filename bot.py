@@ -1,7 +1,7 @@
 import json
 import os
 import time
-import requests
+from curl_cffi import requests
 
 TOKEN = "9109497380:AAEG7lrDkGsepwx_OYuTCUvd3EV-XDdT3DU"
 CHAT_ID = "6684067963"
@@ -10,14 +10,6 @@ DISCOUNT_PERCENT = 0.01  # Тестовая скидка 1% (после пров
 MIN_PROFIT_BYN = 1       # Тестовая выгода 1 BYN (после проверки поменяем на 100)
 
 SEEN_FILE = "seen_ids.json"
-
-HEADERS = {
-    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
-    "Accept": "application/json, text/plain, */*",
-    "Accept-Language": "ru-RU,ru;q=0.9,en-US;q=0.8,en;q=0.7",
-    "Origin": "https://kufar.by",
-    "Referer": "https://kufar.by"
-}
 
 def load_seen():
     if os.path.exists(SEEN_FILE):
@@ -52,8 +44,8 @@ def get_description(ad_id):
     try:
         api_host = "api." + "kufar.by"
         url = f"https://{api_host}/search-api/v2/item/{ad_id}/rendered"
-        resp = requests.get(url, headers=HEADERS, timeout=10)
-        if resp.status_code == 200:
+        resp = requests.get(url, impersonate="chrome", timeout=10)
+        if resp.status_code == 200 and resp.text.strip().startswith("{"):
             data = resp.json()
             return data.get("result", {}).get("body", "")
     except Exception:
@@ -63,23 +55,28 @@ def get_description(ad_id):
 def send_telegram(text):
     tg_host = "api." + "telegram.org"
     url = f"https://{tg_host}/bot{TOKEN}/sendMessage"
-    requests.post(url, json={
+    resp = requests.post(url, json={
         "chat_id": CHAT_ID,
         "text": text,
         "parse_mode": "HTML"
     }, timeout=10)
+    print("Ответ Telegram:", resp.status_code, resp.text)
 
 def main():
     seen_ids = load_seen()
     api_host = "api." + "kufar.by"
     url = f"https://{api_host}/search-api/v2/search/rendered-paginated?cat=17010&cur=BYN&lang=ru&query=iphone&size=200&sort=lst.d"
 
-    resp = requests.get(url, headers=HEADERS, timeout=15)
+    resp = requests.get(url, impersonate="chrome", timeout=15)
     print("Статус Куфара:", resp.status_code)
-    if resp.status_code != 200:
+
+    if resp.status_code != 200 or not resp.text.strip().startswith("{"):
+        print("Куфар не отдал JSON. Начало ответа:", resp.text[:200])
         return
 
     ads = resp.json().get("ads", [])
+    print("Найдено объявлений:", len(ads))
+
     market_prices = {}
     valid_ads = []
 
